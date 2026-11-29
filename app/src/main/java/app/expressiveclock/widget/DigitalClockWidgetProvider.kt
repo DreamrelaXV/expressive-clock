@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 class DigitalClockWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        WidgetTicker.schedule(context)
         background(context) { store ->
             ids.forEach { DigitalClockWidgetRenderer.update(context, manager, it) }
             store.sweepWidgetConfigs(ClockWidgetProvider.allPlacedWidgetIds(context))
@@ -44,6 +45,10 @@ class DigitalClockWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             newIds.forEach { DigitalClockWidgetRenderer.update(context, manager, it) }
         }
+    }
+
+    override fun onEnabled(context: Context) {
+        WidgetTicker.schedule(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {

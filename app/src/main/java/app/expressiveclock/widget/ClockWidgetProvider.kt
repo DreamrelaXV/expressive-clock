@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 class ClockWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        WidgetTicker.schedule(context)
         background(context) { store ->
             // A missing record means the config activity has not committed yet: the launcher binds
             // and calls onUpdate *before* the user has chosen anything. Leave the placeholder; do
@@ -64,9 +65,33 @@ class ClockWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onEnabled(context: Context) {
+        WidgetTicker.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        if (!WidgetTicker.anyPlaced(context)) WidgetTicker.cancel(context)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
+            WidgetTicker.ACTION_TICK -> {
+                if (!WidgetTicker.anyPlaced(context)) {
+                    WidgetTicker.cancel(context)
+                } else {
+                    WidgetTicker.schedule(context)
+                    background(context) {
+                        val manager = AppWidgetManager.getInstance(context)
+                        manager.getAppWidgetIds(component(context)).forEach {
+                            ClockWidgetRenderer.update(context, manager, it)
+                        }
+                        manager.getAppWidgetIds(DigitalClockWidgetProvider.component(context)).forEach {
+                            DigitalClockWidgetRenderer.update(context, manager, it)
+                        }
+                    }
+                }
+            }
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_LOCALE_CHANGED,
